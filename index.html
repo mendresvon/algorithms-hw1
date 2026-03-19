@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Software Bug Case Study — 4B1YZ001 馬盛中</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=Noto+Serif+TC:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink:        #0f0e0c;
+    --paper:      #f5f1ea;
+    --cream:      #ede8df;
+    --accent:     #b8470b;
+    --accent2:    #1a3a5c;
+    --accent3:    #3d6b4f;
+    --muted:      #7a756d;
+    --border:     #ccc7bc;
+    --card-bg:    #ffffff;
+    --shadow:     rgba(15,14,12,0.10);
+    --font-disp:  'DM Serif Display', Georgia, serif;
+    --font-body:  'DM Sans', system-ui, sans-serif;
+    --font-zh:    'Noto Serif TC', serif;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+
+  /* ── NOISE TEXTURE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+    pointer-events: none;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: relative; z-index: 1;
+    border-bottom: 2px solid var(--ink);
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .header-top {
+    background: var(--ink);
+    color: var(--paper);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 48px;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .header-top span { opacity: 0.65; }
+  .header-top .school { opacity: 1; font-weight: 600; }
+
+  .header-main {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    padding: 56px 48px 40px;
+    gap: 24px;
+    background: var(--paper);
+  }
+
+  .header-kicker {
+    font-family: var(--font-body);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+
+  .header-main h1 {
+    font-family: var(--font-disp);
+    font-size: clamp(2.4rem, 5vw, 4.2rem);
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+
+  .header-main h1 em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .header-subtitle {
+    font-family: var(--font-zh);
+    font-size: 1.1rem;
+    color: var(--muted);
+    margin-top: 10px;
+  }
+
+  .meta-card {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 24px 28px;
+    min-width: 220px;
+    flex-shrink: 0;
+    font-size: 13px;
+    line-height: 2;
+  }
+
+  .meta-card strong {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    opacity: 0.5;
+    font-weight: 500;
+  }
+
+  .meta-card span {
+    display: block;
+    font-weight: 600;
+    font-size: 14px;
+  }
+
+  .meta-card .divider { border: none; border-top: 1px solid rgba(255,255,255,0.15); margin: 10px 0; }
+
+  /* ── NAV BAR ── */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-bottom: 3px solid var(--accent);
+  }
+
+  nav::-webkit-scrollbar { display: none; }
+
+  nav a {
+    color: rgba(245,241,234,0.65);
+    text-decoration: none;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 14px 22px;
+    white-space: nowrap;
+    transition: color 0.2s, background 0.2s;
+    border-right: 1px solid rgba(255,255,255,0.08);
+  }
+
+  nav a:hover { color: var(--paper); background: rgba(255,255,255,0.06); }
+  nav a.active { color: var(--accent); }
+
+  /* ── MAIN LAYOUT ── */
+  main {
+    position: relative; z-index: 1;
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 64px 24px 120px;
+  }
+
+  /* ── INTRO SECTION ── */
+  .intro-block {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    margin-bottom: 72px;
+    padding-bottom: 72px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .intro-text h2 {
+    font-family: var(--font-disp);
+    font-size: 1.9rem;
+    margin-bottom: 16px;
+    line-height: 1.2;
+  }
+
+  .intro-text p { color: #3a3730; font-size: 0.97rem; margin-bottom: 12px; }
+
+  .intro-zh {
+    background: var(--cream);
+    border-left: 3px solid var(--accent);
+    padding: 28px 28px 28px 28px;
+    font-family: var(--font-zh);
+    font-size: 0.95rem;
+    line-height: 2;
+    color: #3a3730;
+  }
+
+  .intro-zh .zh-label {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    font-family: var(--font-body);
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 12px;
+    display: block;
+  }
+
+  /* ── CASE CARDS ── */
+  .cases-grid { display: flex; flex-direction: column; gap: 60px; }
+
+  .case-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    box-shadow: 0 4px 24px var(--shadow);
+    overflow: hidden;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .case-card:nth-child(2) { animation-delay: 0.05s; }
+  .case-card:nth-child(3) { animation-delay: 0.10s; }
+  .case-card:nth-child(4) { animation-delay: 0.15s; }
+  .case-card:nth-child(5) { animation-delay: 0.20s; }
+  .case-card:nth-child(6) { animation-delay: 0.25s; }
+  .case-card:nth-child(7) { animation-delay: 0.30s; }
+
+  .case-header {
+    display: flex;
+    align-items: stretch;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .case-number {
+    font-family: var(--font-disp);
+    font-size: 3.5rem;
+    font-style: italic;
+    color: var(--paper);
+    background: var(--ink);
+    padding: 20px 28px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    min-width: 90px;
+    justify-content: center;
+  }
+
+  .case-card:nth-child(2) .case-number { background: var(--accent); }
+  .case-card:nth-child(3) .case-number { background: var(--accent2); }
+  .case-card:nth-child(4) .case-number { background: var(--accent3); }
+  .case-card:nth-child(5) .case-number { background: #6b3a1a; }
+  .case-card:nth-child(6) .case-number { background: #2e4a6b; }
+  .case-card:nth-child(7) .case-number { background: #1a4a35; }
+
+  .case-header-text {
+    padding: 20px 28px;
+    flex: 1;
+  }
+
+  .case-tag {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .case-header-text h2 {
+    font-family: var(--font-disp);
+    font-size: 1.55rem;
+    line-height: 1.25;
+    color: var(--ink);
+  }
+
+  .case-source {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    font-size: 11px;
+    color: var(--muted);
+    text-decoration: none;
+    border-bottom: 1px dashed var(--border);
+    transition: color 0.2s, border-color 0.2s;
+  }
+
+  .case-source:hover { color: var(--accent); border-color: var(--accent); }
+
+  .case-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .case-en {
+    padding: 32px 32px;
+    border-right: 1px solid var(--border);
+  }
+
+  .case-zh {
+    padding: 32px 32px;
+    background: var(--cream);
+    font-family: var(--font-zh);
+  }
+
+  .section-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .case-en h3, .case-zh h3 {
+    font-family: var(--font-disp);
+    font-size: 1.1rem;
+    margin-bottom: 8px;
+    margin-top: 24px;
+    color: var(--ink);
+  }
+
+  .case-en h3:first-of-type, .case-zh h3:first-of-type { margin-top: 0; }
+
+  .case-en p, .case-zh p {
+    font-size: 0.92rem;
+    color: #3a3730;
+    line-height: 1.72;
+  }
+
+  .case-zh p { font-size: 0.9rem; line-height: 1.9; }
+
+  .cause-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .cause-list li {
+    font-size: 0.91rem;
+    color: #3a3730;
+    padding: 7px 0 7px 20px;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    line-height: 1.6;
+  }
+
+  .cause-zh li {
+    font-family: var(--font-zh);
+    font-size: 0.88rem;
+    line-height: 1.85;
+  }
+
+  .cause-list li:last-child { border-bottom: none; }
+
+  .cause-list li::before {
+    content: '→';
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .insight-box {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 16px 20px;
+    margin-top: 20px;
+    font-size: 0.88rem;
+    line-height: 1.65;
+  }
+
+  .insight-box strong {
+    display: block;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+
+  .insight-box-zh {
+    background: rgba(184,71,11,0.08);
+    border-left: 3px solid var(--accent);
+    padding: 16px 20px;
+    margin-top: 20px;
+    font-family: var(--font-zh);
+    font-size: 0.88rem;
+    line-height: 1.9;
+    color: #3a3730;
+  }
+
+  .insight-box-zh strong {
+    font-size: 10px;
+    font-family: var(--font-body);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    display: block;
+    margin-bottom: 6px;
+  }
+
+  /* ── CONCLUSION ── */
+  .conclusion {
+    margin-top: 80px;
+    padding-top: 48px;
+    border-top: 2px solid var(--ink);
+  }
+
+  .conclusion h2 {
+    font-family: var(--font-disp);
+    font-size: 2.2rem;
+    margin-bottom: 24px;
+    line-height: 1.15;
+  }
+
+  .conclusion-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    margin-top: 24px;
+  }
+
+  .conclusion-en p, .conclusion-zh p {
+    font-size: 0.95rem;
+    color: #3a3730;
+    line-height: 1.78;
+    margin-bottom: 14px;
+  }
+
+  .conclusion-zh p { font-family: var(--font-zh); line-height: 2; }
+
+  /* ── FOOTER ── */
+  footer {
+    position: relative; z-index: 1;
+    background: var(--ink);
+    color: var(--paper);
+    padding: 32px 48px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    border-top: 3px solid var(--accent);
+  }
+
+  footer .footer-left { opacity: 0.6; line-height: 1.9; }
+  footer .footer-right { font-family: var(--font-disp); font-style: italic; font-size: 1.3rem; opacity: 0.4; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 760px) {
+    .header-main { grid-template-columns: 1fr; padding: 36px 24px 28px; }
+    .meta-card { min-width: unset; }
+    .header-top { padding: 10px 24px; flex-wrap: wrap; gap: 6px; }
+    .intro-block { grid-template-columns: 1fr; gap: 24px; }
+    .case-body { grid-template-columns: 1fr; }
+    .case-en { border-right: none; border-bottom: 1px solid var(--border); }
+    .conclusion-grid { grid-template-columns: 1fr; gap: 24px; }
+    footer { flex-direction: column; gap: 12px; text-align: center; padding: 24px; }
+    nav a { padding: 12px 16px; font-size: 10px; }
+    .case-number { font-size: 2.6rem; min-width: 70px; padding: 16px 18px; }
+  }
+
+  /* ── SCROLL ANIMATION ── */
+  .case-card {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+
+  .case-card.visible {
+    opacity: 1;
+    transform: translateY(0);
+    transition: opacity 0.55s ease, transform 0.55s ease;
+  }
+</style>
+</head>
+<body>
+
+<!-- ── HEADER ── -->
+<header>
+  <div class="header-top">
+    <span class="school">南台科技大學 &nbsp;·&nbsp; Southern Taiwan University of Science and Technology</span>
+    <span>演算法 &nbsp;·&nbsp; Algorithms</span>
+  </div>
+  <div class="header-main">
+    <div>
+      <p class="header-kicker">Software Engineering — Case Study Report</p>
+      <h1>Software <em>Bug</em><br>Case Studies<br>&amp; Analysis</h1>
+      <p class="header-subtitle">軟體錯誤案例分析</p>
+    </div>
+    <div class="meta-card">
+      <strong>Student</strong>
+      <span>馬盛中</span>
+      <hr class="divider"/>
+      <strong>Student ID</strong>
+      <span>4B1YZ001</span>
+      <hr class="divider"/>
+      <strong>Course</strong>
+      <span>演算法</span>
+      <hr class="divider"/>
+      <strong>Instructor</strong>
+      <span>鄭淑真 老師</span>
+    </div>
+  </div>
+</header>
+
+<!-- ── NAV ── -->
+<nav>
+  <a href="#intro" class="active">Introduction</a>
+  <a href="#case1">Tesla</a>
+  <a href="#case2">Ariane 5</a>
+  <a href="#case3">Therac-25</a>
+  <a href="#case4">Knight Capital</a>
+  <a href="#case5">Patriot</a>
+  <a href="#case6">ROC Y100</a>
+  <a href="#case7">Taiwan Students</a>
+  <a href="#conclusion">Conclusion</a>
+</nav>
+
+<!-- ── MAIN ── -->
+<main>
+
+  <!-- INTRODUCTION -->
+  <section id="intro">
+    <div class="intro-block">
+      <div class="intro-text">
+        <h2>Introduction</h2>
+        <p>
+          Software bugs happen in all kinds of systems, even in really popular and widely used apps.
+          Some bugs are small and just cause a little inconvenience. But some bugs end up causing
+          serious damage or even cost people their lives.
+        </p>
+        <p>
+          In this report, I am going to look at several famous software bugs and try to explain what
+          probably caused them from an engineering point of view. I will also include one special bug
+          that was famous right here in Taiwan — the Tesla navigation crash.
+        </p>
+        <p>
+          The original news story that started this was about Tesla's navigation system crashing
+          whenever someone asked it to go to "開元路土魠魚羹" (Kaiyuan Road Mackerel Fish Soup) in
+          Tainan City. That got me thinking about other similar bugs in well-known programs and apps.
+        </p>
+      </div>
+      <div class="intro-zh">
+        <span class="zh-label">中文說明</span>
+        <p>
+          軟體問題在很多系統都會發生，連很有名的程式也不例外。有些問題很小，只是讓人不方便。但有些問題很嚴重，會造成很大的損失。
+        </p>
+        <p>
+          這份報告要介紹幾個有名的軟體錯誤，我會試著從工程師的角度分析可能的原因。
+          我也加入了一個台灣的例子：特斯拉導航喊「開元路土魠魚羹」就當機這個新聞。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CASES -->
+  <div class="cases-grid">
+
+    <!-- CASE 0 — TESLA -->
+    <article class="case-card" id="case1">
+      <div class="case-header">
+        <div class="case-number">0</div>
+        <div class="case-header-text">
+          <p class="case-tag">Taiwan — 2021 · Navigation System</p>
+          <h2>Tesla Navigation Crashes on "開元路土魠魚羹"</h2>
+          <a class="case-source" href="https://news.ebc.net.tw/news/living/250260" target="_blank">
+            ↗ Source: EBC News (東森新聞)
+          </a>
+        </div>
+      </div>
+      <div class="case-body">
+        <div class="case-en">
+          <div class="section-label">Case Description</div>
+          <p>
+            In February 2021, Tesla owners in Taiwan found out that if you told the voice navigation
+            to go to "開元路土魠魚羹" (a mackerel fish soup restaurant on Kaiyuan Road in Tainan),
+            the car's big touchscreen would go black and restart. The bug was tested across
+            Model S, Model 3, and Model X, and it happened every time. Interestingly, saying just
+            "Kaiyuan Road" or just "土魠魚羹" by itself worked fine. Only the combination caused the
+            crash. A professor from National Taiwan University later figured out that the real problem
+            was a specific Chinese character — 魠 (written as 魚+土 in one version) — which the system
+            could not render properly, causing the whole system to freeze and reboot.
+          </p>
+
+          <h3>Possible Causes</h3>
+          <ul class="cause-list">
+            <li>The character "魠" has a variant form (魚+土) that was not in the system's font or character encoding table</li>
+            <li>When the navigation tried to render that character, it caused a null pointer or memory error inside the UI rendering engine</li>
+            <li>The speech recognition returned a string with an unexpected or malformed character that the map search module could not handle</li>
+            <li>No one tested Chinese place names with rare or variant characters during QA</li>
+            <li>The bug was Taiwan-specific, meaning the Chinese locale build had different character handling than other regions</li>
+          </ul>
+
+          <div class="insight-box">
+            <strong>Engineering Insight</strong>
+            Character encoding and locale-specific testing are really important. A single unusual
+            character can crash an entire system if no one thought to test it. Engineers need to
+            test their software with real-world data from each region, not just standard inputs.
+          </div>
+        </div>
+        <div class="case-zh">
+          <div class="section-label">中文說明</div>
+          <p>
+            2021 年，台灣的特斯拉車主發現，對語音導航說「開元路土魠魚羹」，螢幕就會變黑然後重開機。
+            台大教授後來分析，真正的原因是「魠」這個字的特殊寫法（魚+土）系統無法顯示，所以當機。
+          </p>
+
+          <h3>可能原因</h3>
+          <ul class="cause-list cause-zh">
+            <li>「魠」這個字有特殊寫法，系統的字型或編碼表裡沒有</li>
+            <li>系統顯示這個字的時候，程式發生錯誤</li>
+            <li>語音辨識回傳了一個系統不認識的字</li>
+            <li>測試時沒有用到這種少見的中文字</li>
+            <li>這個問題只在台灣發生，因為中文地區的程式寫法不同</li>
+          </ul>
+
+          <div class="insight-box-zh">
+            <strong>Engineering Insight</strong>
+            文字編碼很重要。一個少見的字就可以讓整個系統當機。工程師要用真實的資料來測試，不能只測試一般的情況。
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- CASE 1 — ARIANE 5 -->
+    <article class="case-card" id="case2">
+      <div class="case-header">
+        <div class="case-number">1</div>
+        <div class="case-header-text">
+          <p class="case-tag">France — 1996 · Aerospace</p>
+          <h2>Ariane 5 Rocket Explosion</h2>
+          <a class="case-source" href="https://en.wikipedia.org/wiki/Ariane_flight_V88" target="_blank">
+            ↗ Source: Wikipedia — Ariane flight V88
+          </a>
+        </div>
+      </div>
+      <div class="case-body">
+        <div class="case-en">
+          <div class="section-label">Case Description</div>
+          <p>
+            On June 4, 1996, the Ariane 5 rocket exploded just 37 seconds after launch. The
+            explosion destroyed the rocket and its payload. The failure came from a software problem
+            inside the inertial reference system — a module that was reused directly from the older
+            Ariane 4 rocket without being properly checked for the new flight conditions.
+          </p>
+
+          <h3>Possible Causes</h3>
+          <ul class="cause-list">
+            <li>A 64-bit floating point number was converted to a 16-bit integer, and the number was too big to fit — this caused an overflow exception</li>
+            <li>The software was copied from Ariane 4 without re-validating it for Ariane 5's much higher velocity</li>
+            <li>The exception handler shut the system down instead of switching to a backup mode</li>
+            <li>Test scenarios did not simulate the real flight trajectory of Ariane 5</li>
+          </ul>
+
+          <div class="insight-box">
+            <strong>Engineering Insight</strong>
+            You can't just reuse old code in a new system without double-checking everything.
+            The environment and the data ranges can be totally different. Also, error handlers
+            should fail gracefully, not just shut everything down.
+          </div>
+        </div>
+        <div class="case-zh">
+          <div class="section-label">中文說明</div>
+          <p>
+            1996 年，Ariane 5 火箭在發射 37 秒後爆炸。原因是直接用了舊火箭的程式，但是新火箭的速度不一樣，造成數字太大，發生溢位錯誤。
+          </p>
+
+          <h3>可能原因</h3>
+          <ul class="cause-list cause-zh">
+            <li>數字太大，轉換時發生溢位</li>
+            <li>舊程式直接用在新火箭，沒有重新檢查</li>
+            <li>錯誤發生時，系統直接關機，沒有備用方案</li>
+            <li>測試時沒有模擬真正的飛行狀況</li>
+          </ul>
+
+          <div class="insight-box-zh">
+            <strong>Engineering Insight</strong>
+            舊程式不能直接用在新系統。條件不一樣，資料的範圍也可能不一樣。錯誤發生時，系統要有好的處理方式。
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- CASE 2 — THERAC-25 -->
+    <article class="case-card" id="case3">
+      <div class="case-header">
+        <div class="case-number">2</div>
+        <div class="case-header-text">
+          <p class="case-tag">USA / Canada — 1985–1987 · Medical Device</p>
+          <h2>Therac-25 Radiation Overdose</h2>
+          <a class="case-source" href="https://en.wikipedia.org/wiki/Therac-25" target="_blank">
+            ↗ Source: Wikipedia — Therac-25
+          </a>
+        </div>
+      </div>
+      <div class="case-body">
+        <div class="case-en">
+          <div class="section-label">Case Description</div>
+          <p>
+            The Therac-25 was a radiation therapy machine used to treat cancer patients. Between
+            1985 and 1987, the machine gave patients extremely high radiation doses — sometimes
+            hundreds of times the intended amount — because of software bugs. At least six patients
+            were seriously injured or killed.
+          </p>
+
+          <h3>Possible Causes</h3>
+          <ul class="cause-list">
+            <li>A race condition — when an operator typed commands quickly, the software state got out of sync, skipping the safety check</li>
+            <li>Physical hardware safety interlocks were removed in Therac-25 because developers trusted the software to handle safety</li>
+            <li>Error messages were vague and did not stop the machine — operators were trained to just press a key and continue</li>
+            <li>The software was not properly tested; the bugs only appeared under specific fast-input timing conditions</li>
+          </ul>
+
+          <div class="insight-box">
+            <strong>Engineering Insight</strong>
+            In safety-critical systems, you can't rely on software alone. Physical hardware safety
+            mechanisms are still needed as a backup. Also, error messages need to be clear and
+            the system must stop when something goes wrong.
+          </div>
+        </div>
+        <div class="case-zh">
+          <div class="section-label">中文說明</div>
+          <p>
+            Therac-25 是放射線治療機器。1985 到 1987 年間，它因為程式錯誤，給病人太多輻射，造成很多人受傷或死亡。
+          </p>
+
+          <h3>可能原因</h3>
+          <ul class="cause-list cause-zh">
+            <li>操作員打字太快，程式狀態亂掉，跳過了安全檢查（race condition）</li>
+            <li>舊機器有硬體保護，但 Therac-25 拿掉了，只靠軟體</li>
+            <li>錯誤訊息不清楚，操作員以為可以繼續</li>
+            <li>測試時沒有發現這個問題，因為需要特定的操作速度才會出現</li>
+          </ul>
+
+          <div class="insight-box-zh">
+            <strong>Engineering Insight</strong>
+            重要的系統不能只靠軟體保護。硬體的安全機制也很重要。出現錯誤時，系統要停下來，不能讓使用者繼續操作。
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- CASE 3 — KNIGHT CAPITAL -->
+    <article class="case-card" id="case4">
+      <div class="case-header">
+        <div class="case-number">3</div>
+        <div class="case-header-text">
+          <p class="case-tag">USA — 2012 · Financial System</p>
+          <h2>Knight Capital $440M Trading Bug</h2>
+          <a class="case-source" href="https://en.wikipedia.org/wiki/Knight_Capital_Group" target="_blank">
+            ↗ Source: Wikipedia — Knight Capital Group
+          </a>
+        </div>
+      </div>
+      <div class="case-body">
+        <div class="case-en">
+          <div class="section-label">Case Description</div>
+          <p>
+            On August 1, 2012, Knight Capital Group lost about 440 million US dollars in just 45
+            minutes because of a software bug in their stock trading system. The system started
+            placing millions of unintended stock orders in the market at a super fast rate. By the
+            time it was stopped, the company had lost so much money it nearly went bankrupt.
+          </p>
+
+          <h3>Possible Causes</h3>
+          <ul class="cause-list">
+            <li>Old testing code (called "Power Peg") that was supposed to be deleted was accidentally left active on one of the production servers</li>
+            <li>During a software update, not all 8 servers were updated correctly — one server was left running the old buggy code</li>
+            <li>There was no real-time monitoring system to catch the abnormal order volume quickly</li>
+            <li>There was no automatic "kill switch" or rollback system to stop the runaway trades fast enough</li>
+          </ul>
+
+          <div class="insight-box">
+            <strong>Engineering Insight</strong>
+            Software deployments need to be consistent and verified across every single server.
+            Old code that is no longer needed should be completely removed. And systems like
+            trading platforms definitely need automatic monitoring and emergency stop features.
+          </div>
+        </div>
+        <div class="case-zh">
+          <div class="section-label">中文說明</div>
+          <p>
+            2012 年，Knight Capital 公司因為程式問題，在 45 分鐘內損失了大約 4.4 億美元。系統開始自動下很多不應該下的股票訂單。
+          </p>
+
+          <h3>可能原因</h3>
+          <ul class="cause-list cause-zh">
+            <li>舊的測試程式沒有被刪掉，還在一台伺服器上執行</li>
+            <li>更新系統時，有一台伺服器沒有更新到</li>
+            <li>沒有即時監控，沒有發現問題</li>
+            <li>沒有緊急停止的功能</li>
+          </ul>
+
+          <div class="insight-box-zh">
+            <strong>Engineering Insight</strong>
+            更新系統時，每一台伺服器都要確認。舊程式要完全刪掉。金融系統一定要有監控和緊急停止的功能。
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- CASE 4 — PATRIOT -->
+    <article class="case-card" id="case5">
+      <div class="case-header">
+        <div class="case-number">4</div>
+        <div class="case-header-text">
+          <p class="case-tag">Saudi Arabia — 1991 · Military System</p>
+          <h2>Patriot Missile System Failure</h2>
+          <a class="case-source" href="https://en.wikipedia.org/wiki/MIM-104_Patriot#Failure_at_Dhahran" target="_blank">
+            ↗ Source: Wikipedia — Patriot Missile, Dhahran Failure
+          </a>
+        </div>
+      </div>
+      <div class="case-body">
+        <div class="case-en">
+          <div class="section-label">Case Description</div>
+          <p>
+            During the Gulf War in 1991, a US Patriot missile defense battery in Dhahran, Saudi Arabia,
+            failed to intercept an incoming Iraqi Scud missile. The Scud hit a military barracks and
+            killed 28 soldiers. The cause was a small floating point calculation error that got bigger
+            and bigger over time.
+          </p>
+
+          <h3>Possible Causes</h3>
+          <ul class="cause-list">
+            <li>The system tracked time using an integer counter, then multiplied by 1/10 to get seconds — but 1/10 cannot be represented exactly in binary, causing a tiny rounding error each time</li>
+            <li>After running continuously for about 100 hours, the small error had accumulated to about 0.34 seconds, which shifted the tracking window far enough to miss the incoming missile</li>
+            <li>The system was not designed to run for that many hours without a reset, and there were no warnings about time drift</li>
+          </ul>
+
+          <div class="insight-box">
+            <strong>Engineering Insight</strong>
+            Small floating point errors can slowly build up into very serious problems. For
+            long-running systems, you need to think about accumulated precision errors and
+            build in periodic resets or corrections.
+          </div>
+        </div>
+        <div class="case-zh">
+          <div class="section-label">中文說明</div>
+          <p>
+            1991 年，一個愛國者飛彈系統沒有成功攔截飛毛腿飛彈，造成 28 名士兵死亡。原因是一個很小的計算誤差，因為系統運行太久而越來越大。
+          </p>
+
+          <h3>可能原因</h3>
+          <ul class="cause-list cause-zh">
+            <li>系統用整數計算時間，然後乘以 1/10，但 1/10 在二進位裡不能被正確表示，每次都有小誤差</li>
+            <li>系統運行大約 100 小時後，誤差累積到 0.34 秒，導致追蹤範圍偏移</li>
+            <li>系統沒有設計長時間運行的情況，也沒有警告時間誤差的功能</li>
+          </ul>
+
+          <div class="insight-box-zh">
+            <strong>Engineering Insight</strong>
+            小小的計算誤差會慢慢變大。長時間運行的系統要考慮這個問題，要定期重設或修正誤差。
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- CASE 5 — ROC YEAR 100 -->
+    <article class="case-card" id="case6">
+      <div class="case-header">
+        <div class="case-number">5</div>
+        <div class="case-header-text">
+          <p class="case-tag">Taiwan — 2011 · Date & Calendar System</p>
+          <h2>Taiwan ROC Year 100 Bug</h2>
+          <a class="case-source" href="https://en.wikipedia.org/wiki/Year_2011_problem" target="_blank">
+            ↗ Source: Wikipedia — Year 2011 problem
+          </a>
+        </div>
+      </div>
+      <div class="case-body">
+        <div class="case-en">
+          <div class="section-label">Case Description</div>
+          <p>
+            In Taiwan, the official calendar is the Republic of China (ROC) calendar. The year
+            2011 in the Western calendar equals Year 100 in the ROC system. Some Taiwanese
+            government and business systems had problems when the year changed from 99 to 100,
+            because they had been built to handle only two-digit years (00–99). This is similar
+            to the famous Y2K bug but specific to the ROC calendar.
+          </p>
+
+          <h3>Possible Causes</h3>
+          <ul class="cause-list">
+            <li>Systems stored the ROC year as a 2-digit number (00–99), so the value "100" did not fit in the allocated space</li>
+            <li>Some programs used string operations and compared year values as text, which caused "100" to be sorted or compared incorrectly next to "099"</li>
+            <li>Mixing ROC calendar dates with Western calendar dates caused confusion in date calculations</li>
+            <li>Edge case testing for year = 100 was not done, because developers assumed the system would be replaced before reaching it</li>
+          </ul>
+
+          <div class="insight-box">
+            <strong>Engineering Insight</strong>
+            Date and time are tricky data types. Developers need to think ahead about edge cases
+            like century boundaries, especially in regions that use non-standard calendar systems.
+            Always test the boundaries, not just the typical values.
+          </div>
+        </div>
+        <div class="case-zh">
+          <div class="section-label">中文說明</div>
+          <p>
+            台灣用中華民國曆法，2011 年是民國 100 年。有些系統只支援兩位數的年份（00 到 99），所以遇到 100 就出現問題。這和 Y2K 問題很像。
+          </p>
+
+          <h3>可能原因</h3>
+          <ul class="cause-list cause-zh">
+            <li>系統把民國年份存成兩位數，100 放不下</li>
+            <li>有些程式把年份當作文字來比較，「100」和「099」的順序就錯了</li>
+            <li>不同曆法混在一起，計算時出現問題</li>
+            <li>開發者沒有測試 100 這個特殊情況</li>
+          </ul>
+
+          <div class="insight-box-zh">
+            <strong>Engineering Insight</strong>
+            日期和時間的資料很容易出問題。工程師要想到特殊情況，尤其是不同曆法的地區。要測試所有的邊界值。
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- CASE 6 — TAIWAN STUDENT DATA -->
+    <article class="case-card" id="case7">
+      <div class="case-header">
+        <div class="case-number">6</div>
+        <div class="case-header-text">
+          <p class="case-tag">Taiwan — 2021 · Government Education System</p>
+          <h2>Taiwan Student Data Deletion Bug</h2>
+          <a class="case-source" href="https://focustaiwan.tw/business/202109250013" target="_blank">
+            ↗ Source: Focus Taiwan — Student Data Deletion (2021)
+          </a>
+        </div>
+      </div>
+      <div class="case-body">
+        <div class="case-en">
+          <div class="section-label">Case Description</div>
+          <p>
+            In September 2021, a system update in Taiwan accidentally deleted the personal data of
+            more than 7,800 students. The data was stored in an education management system used
+            by the government. The loss of this data caused major problems for the affected students
+            and required a lot of work to recover.
+          </p>
+
+          <h3>Possible Causes</h3>
+          <ul class="cause-list">
+            <li>The update process did not have a proper database backup step before making changes</li>
+            <li>There may have been a bug in the migration or update script that ran a DELETE operation on the wrong records</li>
+            <li>The system update was not tested in a staging environment that mirrored the real production data</li>
+            <li>There was no rollback plan in case the update failed or caused unexpected data loss</li>
+          </ul>
+
+          <div class="insight-box">
+            <strong>Engineering Insight</strong>
+            Always back up your data before doing any system update, no matter how small the
+            change seems. Updates should be tested in a separate environment first. And every
+            deployment should have a rollback plan ready.
+          </div>
+        </div>
+        <div class="case-zh">
+          <div class="section-label">中文說明</div>
+          <p>
+            2021 年 9 月，台灣一個教育管理系統在更新時，意外刪除了超過 7,800 名學生的資料，造成很大的問題。
+          </p>
+
+          <h3>可能原因</h3>
+          <ul class="cause-list cause-zh">
+            <li>更新前沒有備份資料庫</li>
+            <li>更新程式可能有 bug，刪除了錯誤的資料</li>
+            <li>沒有在測試環境先試過</li>
+            <li>沒有回復（rollback）計畫</li>
+          </ul>
+
+          <div class="insight-box-zh">
+            <strong>Engineering Insight</strong>
+            更新系統前，一定要先備份資料。更新要在測試環境先試過。每次更新都要有可以回復的計畫。
+          </div>
+        </div>
+      </div>
+    </article>
+
+  </div><!-- /cases-grid -->
+
+  <!-- CONCLUSION -->
+  <section id="conclusion" class="conclusion">
+    <h2>Conclusion &amp; Takeaways</h2>
+    <div class="conclusion-grid">
+      <div class="conclusion-en">
+        <p>
+          Looking at all these cases, I think the most interesting thing is that a lot of big,
+          expensive disasters came from pretty small and basic mistakes. Things like not testing
+          edge cases, not backing up data, reusing old code without checking it, or just not
+          thinking about what happens when a number gets too big.
+        </p>
+        <p>
+          The Tesla "fish soup" crash is kind of funny compared to the Ariane 5 explosion or the
+          Therac-25 deaths, but they all share the same root problem: the developers did not test
+          the real-world inputs that would actually be used. If someone in the Tesla engineering team
+          had tried entering some rare Traditional Chinese characters during testing, that bug probably
+          would have been caught way before launch.
+        </p>
+        <p>
+          As future engineers, I think the main lessons are: test everything including the weird
+          edge cases, always back up before touching production systems, and never assume that
+          software alone is safe enough for critical systems.
+        </p>
+      </div>
+      <div class="conclusion-zh">
+        <p>
+          看完這些案例，我覺得很多大問題都是從小錯誤來的。例如沒有測試特殊情況、沒有備份、用了舊程式，或是沒有想到數字會太大。
+        </p>
+        <p>
+          特斯拉的「土魠魚羹」問題看起來很好笑，但和 Ariane 5 爆炸或 Therac-25 的案例一樣，根本原因都是工程師沒有測試真實的使用情況。如果有人測試過少見的中文字，這個問題可能早就被發現了。
+        </p>
+        <p>
+          我從這些案例學到：要測試所有情況，包括特殊的邊界情況；更新系統前要備份；重要的系統不能只靠軟體來保護安全。
+        </p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ── FOOTER ── -->
+<footer>
+  <div class="footer-left">
+    <div>南台科技大學 &nbsp;·&nbsp; Southern Taiwan University of Science and Technology</div>
+    <div>演算法 &nbsp;·&nbsp; Instructor: 鄭淑真 &nbsp;·&nbsp; Student: 4B1YZ001 馬盛中</div>
+  </div>
+  <div class="footer-right">軟體錯誤案例分析</div>
+</footer>
+
+<script>
+  // Intersection Observer for scroll-in animation
+  const cards = document.querySelectorAll('.case-card');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+        observer.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.08 });
+  cards.forEach(c => observer.observe(c));
+
+  // Active nav highlighting on scroll
+  const sections = document.querySelectorAll('section, article');
+  const navLinks = document.querySelectorAll('nav a');
+  const scrollObserver = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        navLinks.forEach(a => a.classList.remove('active'));
+        const id = e.target.id;
+        const active = document.querySelector(`nav a[href="#${id}"]`);
+        if (active) active.classList.add('active');
+      }
+    });
+  }, { threshold: 0.4 });
+  sections.forEach(s => { if (s.id) scrollObserver.observe(s); });
+</script>
+
+</body>
+</html>
