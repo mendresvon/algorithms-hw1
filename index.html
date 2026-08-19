@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Software Bug Case Study — 4B1YZ001 馬盛中</title>
+<title>Software Bug Case Study, 4B1YZ001 馬盛中</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=Noto+Serif+TC:wght@300;400;500&display=swap" rel="stylesheet" />
@@ -504,7 +504,7 @@
   </div>
   <div class="header-main">
     <div>
-      <p class="header-kicker">Software Engineering — Case Study Report</p>
+      <p class="header-kicker">Software Engineering, Case Study Report</p>
       <h1>Software <em>Bug</em><br>Case Studies<br>&amp; Analysis</h1>
       <p class="header-subtitle">軟體錯誤案例分析</p>
     </div>
@@ -553,7 +553,7 @@
         <p>
           In this report, I am going to look at several famous software bugs and try to explain what
           probably caused them from an engineering point of view. I will also include one special bug
-          that was famous right here in Taiwan — the Tesla navigation crash.
+          that was famous right here in Taiwan, the Tesla navigation crash.
         </p>
         <p>
           The original news story that started this was about Tesla's navigation system crashing
@@ -577,12 +577,12 @@
   <!-- CASES -->
   <div class="cases-grid">
 
-    <!-- CASE 0 — TESLA -->
+    <!-- CASE 0, TESLA -->
     <article class="case-card" id="case1">
       <div class="case-header">
         <div class="case-number">0</div>
         <div class="case-header-text">
-          <p class="case-tag">Taiwan — 2021 · Navigation System</p>
+          <p class="case-tag">Taiwan, 2021 · Navigation System</p>
           <h2>Tesla Navigation Crashes on "開元路土魠魚羹"</h2>
           <a class="case-source" href="https://news.ebc.net.tw/news/living/250260" target="_blank">
             ↗ Source: EBC News (東森新聞)
@@ -599,7 +599,7 @@
             Model S, Model 3, and Model X, and it happened every time. Interestingly, saying just
             "Kaiyuan Road" or just "土魠魚羹" by itself worked fine. Only the combination caused the
             crash. A professor from National Taiwan University later figured out that the real problem
-            was a specific Chinese character — 魠 (written as 魚+土 in one version) — which the system
+            was a specific Chinese character, 魠 (written as 魚+土 in one version), which the system
             could not render properly, causing the whole system to freeze and reboot.
           </p>
 
@@ -643,15 +643,15 @@
       </div>
     </article>
 
-    <!-- CASE 1 — ARIANE 5 -->
+    <!-- CASE 1, ARIANE 5 -->
     <article class="case-card" id="case2">
       <div class="case-header">
         <div class="case-number">1</div>
         <div class="case-header-text">
-          <p class="case-tag">France — 1996 · Aerospace</p>
+          <p class="case-tag">France, 1996 · Aerospace</p>
           <h2>Ariane 5 Rocket Explosion</h2>
           <a class="case-source" href="https://en.wikipedia.org/wiki/Ariane_flight_V88" target="_blank">
-            ↗ Source: Wikipedia — Ariane flight V88
+            ↗ Source: Wikipedia, Ariane flight V88
           </a>
         </div>
       </div>
@@ -661,13 +661,13 @@
           <p>
             On June 4, 1996, the Ariane 5 rocket exploded just 37 seconds after launch. The
             explosion destroyed the rocket and its payload. The failure came from a software problem
-            inside the inertial reference system — a module that was reused directly from the older
+            inside the inertial reference system, a module that was reused directly from the older
             Ariane 4 rocket without being properly checked for the new flight conditions.
           </p>
 
           <h3>Possible Causes</h3>
           <ul class="cause-list">
-            <li>A 64-bit floating point number was converted to a 16-bit integer, and the number was too big to fit — this caused an overflow exception</li>
+            <li>A 64-bit floating point number was converted to a 16-bit integer, and the number was too big to fit, this caused an overflow exception</li>
             <li>The software was copied from Ariane 4 without re-validating it for Ariane 5's much higher velocity</li>
             <li>The exception handler shut the system down instead of switching to a backup mode</li>
             <li>Test scenarios did not simulate the real flight trajectory of Ariane 5</li>
@@ -702,15 +702,15 @@
       </div>
     </article>
 
-    <!-- CASE 2 — THERAC-25 -->
+    <!-- CASE 2, THERAC-25 -->
     <article class="case-card" id="case3">
       <div class="case-header">
         <div class="case-number">2</div>
         <div class="case-header-text">
-          <p class="case-tag">USA / Canada — 1985–1987 · Medical Device</p>
+          <p class="case-tag">USA / Canada, 1985–1987 · Medical Device</p>
           <h2>Therac-25 Radiation Overdose</h2>
           <a class="case-source" href="https://en.wikipedia.org/wiki/Therac-25" target="_blank">
-            ↗ Source: Wikipedia — Therac-25
+            ↗ Source: Wikipedia, Therac-25
           </a>
         </div>
       </div>
@@ -719,16 +719,16 @@
           <div class="section-label">Case Description</div>
           <p>
             The Therac-25 was a radiation therapy machine used to treat cancer patients. Between
-            1985 and 1987, the machine gave patients extremely high radiation doses — sometimes
-            hundreds of times the intended amount — because of software bugs. At least six patients
+            1985 and 1987, the machine gave patients extremely high radiation doses, sometimes
+            hundreds of times the intended amount, because of software bugs. At least six patients
             were seriously injured or killed.
           </p>
 
           <h3>Possible Causes</h3>
           <ul class="cause-list">
-            <li>A race condition — when an operator typed commands quickly, the software state got out of sync, skipping the safety check</li>
+            <li>A race condition, when an operator typed commands quickly, the software state got out of sync, skipping the safety check</li>
             <li>Physical hardware safety interlocks were removed in Therac-25 because developers trusted the software to handle safety</li>
-            <li>Error messages were vague and did not stop the machine — operators were trained to just press a key and continue</li>
+            <li>Error messages were vague and did not stop the machine, operators were trained to just press a key and continue</li>
             <li>The software was not properly tested; the bugs only appeared under specific fast-input timing conditions</li>
           </ul>
 
@@ -761,15 +761,15 @@
       </div>
     </article>
 
-    <!-- CASE 3 — KNIGHT CAPITAL -->
+    <!-- CASE 3, KNIGHT CAPITAL -->
     <article class="case-card" id="case4">
       <div class="case-header">
         <div class="case-number">3</div>
         <div class="case-header-text">
-          <p class="case-tag">USA — 2012 · Financial System</p>
+          <p class="case-tag">USA, 2012 · Financial System</p>
           <h2>Knight Capital $440M Trading Bug</h2>
           <a class="case-source" href="https://en.wikipedia.org/wiki/Knight_Capital_Group" target="_blank">
-            ↗ Source: Wikipedia — Knight Capital Group
+            ↗ Source: Wikipedia, Knight Capital Group
           </a>
         </div>
       </div>
@@ -786,7 +786,7 @@
           <h3>Possible Causes</h3>
           <ul class="cause-list">
             <li>Old testing code (called "Power Peg") that was supposed to be deleted was accidentally left active on one of the production servers</li>
-            <li>During a software update, not all 8 servers were updated correctly — one server was left running the old buggy code</li>
+            <li>During a software update, not all 8 servers were updated correctly, one server was left running the old buggy code</li>
             <li>There was no real-time monitoring system to catch the abnormal order volume quickly</li>
             <li>There was no automatic "kill switch" or rollback system to stop the runaway trades fast enough</li>
           </ul>
@@ -820,15 +820,15 @@
       </div>
     </article>
 
-    <!-- CASE 4 — PATRIOT -->
+    <!-- CASE 4, PATRIOT -->
     <article class="case-card" id="case5">
       <div class="case-header">
         <div class="case-number">4</div>
         <div class="case-header-text">
-          <p class="case-tag">Saudi Arabia — 1991 · Military System</p>
+          <p class="case-tag">Saudi Arabia, 1991 · Military System</p>
           <h2>Patriot Missile System Failure</h2>
           <a class="case-source" href="https://en.wikipedia.org/wiki/MIM-104_Patriot#Failure_at_Dhahran" target="_blank">
-            ↗ Source: Wikipedia — Patriot Missile, Dhahran Failure
+            ↗ Source: Wikipedia, Patriot Missile, Dhahran Failure
           </a>
         </div>
       </div>
@@ -844,7 +844,7 @@
 
           <h3>Possible Causes</h3>
           <ul class="cause-list">
-            <li>The system tracked time using an integer counter, then multiplied by 1/10 to get seconds — but 1/10 cannot be represented exactly in binary, causing a tiny rounding error each time</li>
+            <li>The system tracked time using an integer counter, then multiplied by 1/10 to get seconds, but 1/10 cannot be represented exactly in binary, causing a tiny rounding error each time</li>
             <li>After running continuously for about 100 hours, the small error had accumulated to about 0.34 seconds, which shifted the tracking window far enough to miss the incoming missile</li>
             <li>The system was not designed to run for that many hours without a reset, and there were no warnings about time drift</li>
           </ul>
@@ -877,15 +877,15 @@
       </div>
     </article>
 
-    <!-- CASE 5 — ROC YEAR 100 -->
+    <!-- CASE 5, ROC YEAR 100 -->
     <article class="case-card" id="case6">
       <div class="case-header">
         <div class="case-number">5</div>
         <div class="case-header-text">
-          <p class="case-tag">Taiwan — 2011 · Date & Calendar System</p>
+          <p class="case-tag">Taiwan, 2011 · Date & Calendar System</p>
           <h2>Taiwan ROC Year 100 Bug</h2>
           <a class="case-source" href="https://en.wikipedia.org/wiki/Year_2011_problem" target="_blank">
-            ↗ Source: Wikipedia — Year 2011 problem
+            ↗ Source: Wikipedia, Year 2011 problem
           </a>
         </div>
       </div>
@@ -937,15 +937,15 @@
       </div>
     </article>
 
-    <!-- CASE 6 — TAIWAN STUDENT DATA -->
+    <!-- CASE 6, TAIWAN STUDENT DATA -->
     <article class="case-card" id="case7">
       <div class="case-header">
         <div class="case-number">6</div>
         <div class="case-header-text">
-          <p class="case-tag">Taiwan — 2021 · Government Education System</p>
+          <p class="case-tag">Taiwan, 2021 · Government Education System</p>
           <h2>Taiwan Student Data Deletion Bug</h2>
           <a class="case-source" href="https://focustaiwan.tw/business/202109250013" target="_blank">
-            ↗ Source: Focus Taiwan — Student Data Deletion (2021)
+            ↗ Source: Focus Taiwan, Student Data Deletion (2021)
           </a>
         </div>
       </div>
